@@ -1,11 +1,14 @@
 import { ArrowRight, Check, Gift, Plus, Search, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
+import { AccountPage } from './components/AccountPage';
 import { CartDrawer, CartEntry } from './components/CartDrawer';
 import { GiftBoxModal } from './components/GiftBoxModal';
-import { Header } from './components/Header';
+import { AppView, Header } from './components/Header';
+import { LoginPage } from './components/LoginPage';
 import { ProductImage } from './components/ProductImage';
 import { ProductModal } from './components/ProductModal';
 import { ReservationSection } from './components/ReservationSection';
+import { useAuth } from './contexts/AuthContext';
 import {
   CATEGORY_TABS,
   HERO_IMAGE,
@@ -25,6 +28,8 @@ const HERO_FACTS = [
 ];
 
 export default function App() {
+  const { user, authReady } = useAuth();
+  const [activeView, setActiveView] = useState<AppView>('home');
   const [selectedCategory, setSelectedCategory] = useState<MenuCategory>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [activeProduct, setActiveProduct] = useState<MenuItem | null>(null);
@@ -32,6 +37,27 @@ export default function App() {
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [cart, setCart] = useState<CartEntry[]>([]);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  const navigateHome = (sectionId?: string) => {
+    setActiveView('home');
+    if (sectionId) {
+      window.requestAnimationFrame(() => {
+        const el = document.getElementById(sectionId);
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth' });
+        } else {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+      });
+    } else {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
+  const openAuthView = () => {
+    setActiveView(authReady && user ? 'account' : 'login');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   useEffect(() => {
     if (!toastMessage) return;
@@ -136,9 +162,37 @@ export default function App() {
 
   return (
     <div className="min-h-screen flex flex-col bg-[#FFFBF6] text-[#3E272B]">
-      <Header cartCount={cartCount} onOpenCart={() => setIsCartOpen(true)} />
+      <Header
+        cartCount={cartCount}
+        activeView={activeView}
+        onOpenCart={() => setIsCartOpen(true)}
+        onNavigateHome={navigateHome}
+        onOpenAuthView={openAuthView}
+      />
 
       <main className="flex-1">
+        {activeView === 'login' ? (
+          <LoginPage
+            onBack={() => navigateHome('home')}
+            onSuccess={() => {
+              setActiveView('account');
+              setToastMessage('เข้าสู่ระบบสำเร็จแล้ว ยินดีต้อนรับค่ะ');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+          />
+        ) : activeView === 'account' ? (
+          <AccountPage
+            onBack={() => navigateHome('home')}
+            onGoMenu={() => navigateHome('menu')}
+            onGoReserve={() => navigateHome('reserve')}
+            onSignedOut={() => {
+              setActiveView('home');
+              setToastMessage('ออกจากระบบเรียบร้อยแล้ว');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+          />
+        ) : (
+        <>
         {/* 1. Hero Section */}
         <section id="home" className="pt-10 pb-12 md:pt-14 md:pb-16">
           <div className="max-w-[1200px] mx-auto px-6">
@@ -523,6 +577,8 @@ export default function App() {
 
         {/* 4. Table & Cake Reservation Section */}
         <ReservationSection />
+        </>
+        )}
       </main>
 
       {/* Footer */}
@@ -536,18 +592,41 @@ export default function App() {
           </div>
 
           <div className="flex flex-wrap items-center gap-6 text-sm text-[#6E5258]">
-            <a href="#home" className="hover:text-[#C93F67] transition-colors whitespace-nowrap">
+            <button
+              type="button"
+              onClick={() => navigateHome('home')}
+              className="hover:text-[#C93F67] transition-colors whitespace-nowrap cursor-pointer"
+            >
               หน้าแรก
-            </a>
-            <a href="#menu" className="hover:text-[#C93F67] transition-colors whitespace-nowrap">
+            </button>
+            <button
+              type="button"
+              onClick={() => navigateHome('menu')}
+              className="hover:text-[#C93F67] transition-colors whitespace-nowrap cursor-pointer"
+            >
               เมนูแนะนำ
-            </a>
-            <a href="#story" className="hover:text-[#C93F67] transition-colors whitespace-nowrap">
+            </button>
+            <button
+              type="button"
+              onClick={() => navigateHome('story')}
+              className="hover:text-[#C93F67] transition-colors whitespace-nowrap cursor-pointer"
+            >
               เรื่องราว
-            </a>
-            <a href="#reserve" className="hover:text-[#C93F67] transition-colors whitespace-nowrap">
+            </button>
+            <button
+              type="button"
+              onClick={() => navigateHome('reserve')}
+              className="hover:text-[#C93F67] transition-colors whitespace-nowrap cursor-pointer"
+            >
               สั่งจอง
-            </a>
+            </button>
+            <button
+              type="button"
+              onClick={openAuthView}
+              className="hover:text-[#C93F67] transition-colors whitespace-nowrap cursor-pointer"
+            >
+              {authReady && user ? 'บัญชีของฉัน' : 'เข้าสู่ระบบ'}
+            </button>
           </div>
         </div>
 
@@ -577,6 +656,7 @@ export default function App() {
         onUpdateQty={handleUpdateQty}
         onRemove={handleRemoveEntry}
         onClearCart={() => setCart([])}
+        onGoLogin={openAuthView}
       />
 
       {/* Quiet toast notification */}

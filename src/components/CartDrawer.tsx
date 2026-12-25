@@ -1,6 +1,8 @@
 import { CheckCircle2, Minus, Plus, ShoppingBag, Trash2, X } from 'lucide-react';
 import { FormEvent, useEffect, useState } from 'react';
+import { useAuth } from '../contexts/AuthContext';
 import { formatBaht } from '../data/menu';
+import { saveOrderToFirestore } from '../lib/firebase';
 
 export interface CartEntry {
   key: string;
@@ -18,6 +20,7 @@ interface CartDrawerProps {
   onUpdateQty: (key: string, delta: number) => void;
   onRemove: (key: string) => void;
   onClearCart: () => void;
+  onGoLogin: () => void;
 }
 
 const FREE_DELIVERY_THRESHOLD = 600;
@@ -30,7 +33,9 @@ export function CartDrawer({
   onUpdateQty,
   onRemove,
   onClearCart,
+  onGoLogin,
 }: CartDrawerProps) {
+  const { user } = useAuth();
   const [step, setStep] = useState<'cart' | 'checkout' | 'confirmed'>('cart');
   const [customerName, setCustomerName] = useState('');
   const [phone, setPhone] = useState('');
@@ -38,6 +43,13 @@ export function CartDrawer({
   const [paymentMethod, setPaymentMethod] = useState<'transfer' | 'cod'>('transfer');
   const [orderNumber, setOrderNumber] = useState('');
   const [confirmedTotal, setConfirmedTotal] = useState(0);
+  const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (user?.displayName && !customerName) {
+      setCustomerName(user.displayName);
+    }
+  }, [user, customerName]);
 
   useEffect(() => {
     if (!isOpen) {
@@ -61,11 +73,36 @@ export function CartDrawer({
   const remainingForFree = Math.max(0, FREE_DELIVERY_THRESHOLD - subtotal);
   const progressPercent = Math.min(100, (subtotal / FREE_DELIVERY_THRESHOLD) * 100);
 
-  const handlePlaceOrder = (e: FormEvent) => {
+  const handlePlaceOrder = async (e: FormEvent) => {
     e.preventDefault();
+    setSubmitting(true);
     const randomNum = Math.floor(1000 + Math.random() * 9000);
-    setOrderNumber(`LM-${randomNum}`);
+    const generatedOrderNumber = `LM-${randomNum}`;
+    const itemCount = items.reduce((sum, entry) => sum + entry.quantity, 0);
+    const itemsSummary = items
+      .map((entry) => `${entry.name} (${entry.variantLabel}) x${entry.quantity}`)
+      .join(', ');
+
+    if (user && user.emailVerified) {
+      try {
+        await saveOrderToFirestore(user, {
+          orderNumber: generatedOrderNumber,
+          itemsSummary,
+          itemCount,
+          totalAmount: grandTotal,
+          paymentMethod,
+          customerName,
+          phone,
+          address,
+        });
+      } catch (err) {
+        console.error('Order save failed:', err);
+      }
+    }
+
+    setOrderNumber(generatedOrderNumber);
     setConfirmedTotal(grandTotal);
+    setSubmitting(false);
     onClearCart();
     setStep('confirmed');
   };
@@ -311,6 +348,22 @@ export function CartDrawer({
                   </button>
                 </div>
               </div>
+
+              {!user && (
+                <div className="p-3.5 rounded-xl bg-[#FCEEF1]/75 border border-[#EED9DF] text-xs text-[#6E5258] flex items-center justify-between gap-3">
+                  <span>เข้าสู่ระบบเพื่อบันทึกประวัติคำสั่งซื้อนี้ไว้ดูย้อนหลัง</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      onGoLogin();
+                    }}
+                    className="font-medium text-[#C93F67] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    เข้าสู่ระบบ
+                  </button>
+                </div>
+              )}
             </div>
 
             <div className="px-6 py-5 bg-white border-t border-[#EED9DF] space-y-3">
@@ -328,9 +381,10 @@ export function CartDrawer({
                 </button>
                 <button
                   type="submit"
-                  className="flex-1 h-11 rounded-full bg-[#C93F67] text-white text-sm font-medium hover:bg-[#AE3156] transition-colors cursor-pointer"
+                  disabled={submitting}
+                  className="flex-1 h-11 rounded-full bg-[#C93F67] text-white text-sm font-medium hover:bg-[#AE3156] disabled:opacity-60 transition-colors cursor-pointer"
                 >
-                  ยืนยันคำสั่งซื้อ
+                  {submitting ? 'กำลังบันทึกคำสั่งซื้อ...' : 'ยืนยันคำสั่งซื้อ'}
                 </button>
               </div>
             </div>

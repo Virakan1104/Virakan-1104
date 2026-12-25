@@ -1,9 +1,12 @@
 import { CalendarCheck2, CheckCircle2 } from 'lucide-react';
-import { FormEvent, useState } from 'react';
+import { FormEvent, useEffect, useState } from 'react';
+import { useAuth } from '../contexts/AuthContext';
+import { saveReservationToFirestore } from '../lib/firebase';
 
 type ReserveMode = 'table' | 'cake';
 
 export function ReservationSection() {
+  const { user } = useAuth();
   const [mode, setMode] = useState<ReserveMode>('table');
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
@@ -13,11 +16,40 @@ export function ReservationSection() {
   const [cakeFlavor, setCakeFlavor] = useState('สตรอว์เบอร์รีชอร์ตเค้กครีมสด (1 ปอนด์)');
   const [note, setNote] = useState('');
   const [submittedRef, setSubmittedRef] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
-  const handleSubmit = (e: FormEvent) => {
+  useEffect(() => {
+    if (user?.displayName && !name) {
+      setName(user.displayName);
+    }
+  }, [user, name]);
+
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    setSubmitting(true);
     const code = Math.floor(100 + Math.random() * 900);
-    setSubmittedRef(`BK-${code}`);
+    const refCode = `BK-${code}`;
+    const details = mode === 'table' ? `โต๊ะสำหรับ ${guests} ท่าน` : cakeFlavor;
+
+    if (user && user.emailVerified) {
+      try {
+        await saveReservationToFirestore(user, {
+          refCode,
+          mode,
+          name,
+          phone,
+          date,
+          time,
+          details,
+          note,
+        });
+      } catch (err) {
+        console.error('Reservation save failed:', err);
+      }
+    }
+
+    setSubmitting(false);
+    setSubmittedRef(refCode);
   };
 
   const handleReset = () => {
@@ -248,10 +280,17 @@ export function ReservationSection() {
 
                 <button
                   type="submit"
-                  className="w-full h-12 rounded-full bg-[#C93F67] text-white text-sm font-medium hover:bg-[#AE3156] active:scale-[0.99] transition-all inline-flex items-center justify-center gap-2 cursor-pointer"
+                  disabled={submitting}
+                  className="w-full h-12 rounded-full bg-[#C93F67] text-white text-sm font-medium hover:bg-[#AE3156] disabled:opacity-60 active:scale-[0.99] transition-all inline-flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <CalendarCheck2 className="w-4 h-4" aria-hidden="true" />
-                  <span>{mode === 'table' ? 'ส่งคำขอจองโต๊ะ' : 'ส่งคำสั่งจองเค้ก'}</span>
+                  <span>
+                    {submitting
+                      ? 'กำลังส่งข้อมูล...'
+                      : mode === 'table'
+                        ? 'ส่งคำขอจองโต๊ะ'
+                        : 'ส่งคำสั่งจองเค้ก'}
+                  </span>
                 </button>
               </form>
             )}
