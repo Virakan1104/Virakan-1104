@@ -1,0 +1,55 @@
+@import "tailwindcss";
+
+@theme {
+  --color-cream: #FFFBF6;
+  --color-butter: #F9F2E8;
+  --color-blush: #FCEEF1;
+  --color-petal: #F7DDE4;
+  --color-rose-line: #EED9DF;
+  --color-berry: #C93F67;
+  --color-berry-dark: #AE3156;
+  --color-cocoa: #3E272B;
+  --color-cocoa-muted: #6E5258;
+  --color-matcha: #537A4B;
+  --color-mango: #D98A1F;
+
+  --font-display: "Mitr", "IBM Plex Sans Thai", sans-serif;
+  --font-serif: "Fraunces", "Mitr", serif;
+  --font-sans: "IBM Plex Sans Thai", sans-serif;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: #FFFBF6;
+    color: #3E272B;
+    font-family: "IBM Plex Sans Thai", sans-serif;
+  }
+
+  body {
+    background-color: #FFFBF6;
+    color: #3E272B;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: "Mitr", "IBM Plex Sans Thai", sans-serif;
+    text-wrap: balance;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
