@@ -271,7 +271,7 @@ export const MENU_ITEMS: MenuItem[] = [
 ];
 
 export const GIFT_BOX_OPTIONS: GiftBoxOption[] = [
-  { id: 'gb-strawberry', name: 'ชูครีมสตรอว์เบอร์รี', flavorNote: 'ครีมสดวนิลลากับแยมเบอร์รี', swatchHex: '#F3B4C5' },
+  { id: 'gb-strawberry', name: 'ชูครีมสตรอว์เบอร์รี', flavorNote: 'ครีมสดวานิลลากับแยมเบอร์รี', swatchHex: '#F3B4C5' },
   { id: 'gb-mango', name: 'ทาร์ตมะม่วงน้ำดอกไม้', flavorNote: 'มะม่วงสุกหอมหวานอมเปรี้ยว', swatchHex: '#F8D487' },
   { id: 'gb-pistachio', name: 'มาการองพิสตาชิโอ', flavorNote: 'หอมมันถั่วพิสตาชิโอแท้', swatchHex: '#C8DFB6' },
   { id: 'gb-rose', name: 'มาเดอลีนกุหลาบน้ำผึ้ง', flavorNote: 'เนื้อเค้กนุ่มชุ่มเนยกลิ่นดอกไม้', swatchHex: '#F6CED9' },
